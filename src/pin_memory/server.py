@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import Literal
 
+import re
+
 import click
 from mcp.server.fastmcp import FastMCP
 from rich.console import Console
@@ -56,6 +58,11 @@ class MemoryManager:
         """Read all factoids from a specific directory."""
         return [f["content"] for f in self._get_factoids(target_dir)]
 
+    @staticmethod
+    def _strip_frontmatter(text: str) -> str:
+        """Remove YAML frontmatter (--- delimited block at start of text)."""
+        return re.sub(r"\A---\s*\n(.*?\n)?---\s*\n?", "", text, count=1, flags=re.DOTALL)
+
     def _get_factoids(self, target_dir: Path) -> list[dict]:
         """Get all factoids from a specific directory as list of dicts {name, content}."""
         results = []
@@ -71,6 +78,7 @@ class MemoryManager:
                         continue
 
                 if content is not None:
+                    content = self._strip_frontmatter(content).strip()
                     results.append({"name": file.stem, "content": content})
                 else:
                     # If we really can't read it, add a placeholder so user knows something is there

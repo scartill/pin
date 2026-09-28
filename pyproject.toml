@@ -1,11 +1,11 @@
 [project]
 name = "pin-memory"
-version = "0.3.0"
+version = "0.3.1"
 description = "A Memory MCP server for pinning and recalling factoids."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "mcp[cli]",
+    "mcp[cli]>=1.0,<2",
     "click",
     "rich",
 ]

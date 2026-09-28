@@ -381,7 +381,7 @@ wheels = [
 
 [[package]]
 name = "pin-memory"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
@@ -398,7 +398,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "click" },
-    { name = "mcp", extras = ["cli"] },
+    { name = "mcp", extras = ["cli"], specifier = ">=1.0,<2" },
     { name = "rich" },
 ]
 

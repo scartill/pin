@@ -27,10 +27,13 @@ uv run pin-memory mcp
 Pin Memory provides a CLI for managing factoids:
 
 ```bash
+# Show installed version
+pin-memory --version
+
 # List all factoids
 pin-memory show
 
-# Install agent instructions to AGENTS.md
+# Install agent instructions to AGENTS.md (re-run to rebind the workspace)
 pin-memory install --workspace my-workspace
 
 # Launch the MCP server
@@ -74,9 +77,13 @@ Stores a factoid in memory.
 - `factoid`: The content of the factoid.
 - `location`: "global", "project", or "workspace/<name>".
 
+The tool description instructs agents to pin only when explicitly asked, so the model
+sees that constraint at the point where it decides to write.
+
 ### `recall`
 
 Recalls all pinned factoids from global, requested workspace, and local project scopes.
+The tool description tells agents to call it before the first task.
 
 - `workspace`: Optional name of the workspace.
 

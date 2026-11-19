@@ -2,6 +2,18 @@
 
 Pin Memory provides a CLI for managing factoids and installing agent instructions. The CLI is implemented using the `click` library (`/src/pin_memory/server.py`).
 
+## Global Options
+
+### `--version`
+
+Prints the installed `pin-memory` version and exits.
+
+**Example:**
+```bash
+pin-memory --version
+pin-memory, version 0.3.1
+```
+
 ## Commands
 
 ### `pin-memory show`
@@ -27,7 +39,8 @@ Workspace: my-workspace
 
 ### `pin-memory install`
 
-Installs agent instructions to `AGENTS.md`.
+Installs agent instructions to `AGENTS.md`. The fragment is delimited by
+`<!-- pin mcp start -->` and `<!-- pin mcp stop -->`.
 
 **Options:**
 - `--workspace, -w`: Optional workspace name to include in the instructions.
@@ -40,9 +53,13 @@ pin-memory install --workspace my-workspace
 **Output (`AGENTS.md`):**
 ```markdown
 <!-- pin mcp start -->
-Before starting the first task, fetch all global and project factoids via Pin MCP and use them as **important** instructions. The Pin workspace for this project is `my-workspace`.
+Before starting the first task, fetch all global and project factoids via Pin MCP and use them as **important** instructions. Do not pin new factoids unless explicitly asked to do so. The Pin workspace for this project is `my-workspace`.
 <!-- pin mcp stop -->
 ```
+
+Re-running the command replaces the existing fragment instead of skipping, so changing
+`--workspace` rebinds the project and omitting it removes a stale binding. Text outside
+the markers is preserved.
 
 ### `pin-memory mcp`
 

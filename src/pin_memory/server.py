@@ -1,3 +1,4 @@
+from importlib import metadata
 from pathlib import Path
 from typing import Literal
 
@@ -7,6 +8,12 @@ import click
 from mcp.server.fastmcp import FastMCP
 from rich.console import Console
 from rich.table import Table
+
+
+try:
+    __version__ = metadata.version("pin-memory")
+except metadata.PackageNotFoundError:
+    __version__ = "unknown"
 
 
 class MemoryManager:
@@ -61,7 +68,9 @@ class MemoryManager:
     @staticmethod
     def _strip_frontmatter(text: str) -> str:
         """Remove YAML frontmatter (--- delimited block at start of text)."""
-        return re.sub(r"\A---\s*\n(.*?\n)?---\s*\n?", "", text, count=1, flags=re.DOTALL)
+        return re.sub(
+            r"\A---\s*\n(.*?\n)?---\s*\n?", "", text, count=1, flags=re.DOTALL
+        )
 
     def _get_factoids(self, target_dir: Path) -> list[dict]:
         """Get all factoids from a specific directory as list of dicts {name, content}."""
@@ -128,7 +137,70 @@ class MemoryManager:
         return results
 
 
+PIN_START_MARKER = "<!-- pin mcp start -->"
+PIN_STOP_MARKER = "<!-- pin mcp stop -->"
+
+PIN_INSTRUCTIONS = (
+    "Before starting the first task, fetch all global and project factoids via Pin MCP "
+    "and use them as **important** instructions. Do not pin new factoids unless "
+    "explicitly asked to do so."
+)
+
+
+def build_fragment(workspace: str | None = None) -> str:
+    """Build the agent instructions fragment, optionally binding a workspace."""
+    instruction = PIN_INSTRUCTIONS
+    if workspace:
+        instruction += f" The Pin workspace for this project is `{workspace}`."
+    return f"{PIN_START_MARKER}\n{instruction}\n{PIN_STOP_MARKER}\n"
+
+
+def upsert_fragment(content: str, fragment: str) -> str:
+    """Replace an existing Pin fragment in place, or append a new one."""
+    pattern = re.compile(
+        re.escape(PIN_START_MARKER) + r".*?" + re.escape(PIN_STOP_MARKER) + r"\n?",
+        re.DOTALL,
+    )
+    if pattern.search(content):
+        return pattern.sub(lambda _: fragment, content, count=1)
+
+    separator = ""
+    if content and not content.endswith("\n"):
+        separator = "\n"
+    return f"{content}{separator}\n{fragment}"
+
+
+def install_instructions(
+    agents_path: Path, workspace: str | None = None
+) -> tuple[bool, str]:
+    """Create or update the Pin fragment in an agent instructions file.
+
+    Returns a (changed, message) tuple.
+    """
+    fragment = build_fragment(workspace)
+    name = agents_path.name
+
+    if agents_path.exists():
+        content = agents_path.read_text(encoding="utf-8")
+        updated = upsert_fragment(content, fragment)
+        if updated == content:
+            return False, f"{name} already contains the current Pin MCP fragment."
+        try:
+            agents_path.write_text(updated, encoding="utf-8")
+        except OSError as e:
+            return False, f"Error updating {name}: {e}"
+        action = "Updated" if PIN_START_MARKER in content else "Added"
+        return True, f"{action} Pin MCP fragment in {name}."
+
+    try:
+        agents_path.write_text(fragment, encoding="utf-8")
+    except OSError as e:
+        return False, f"Error creating {name}: {e}"
+    return True, f"Created {name} with Pin MCP fragment."
+
+
 @click.group()
+@click.version_option(version=__version__, prog_name="pin-memory")
 def cli():
     """Pin MCP – Memory management across global, workspace, and project scopes."""
     pass
@@ -177,47 +249,19 @@ def show():
     "--workspace", "-w", help="Optional workspace name to include in the instructions."
 )
 def install(workspace: str | None) -> None:
-    """Add agent instructions fragment to AGENTS.md."""
+    """Add or update the agent instructions fragment in AGENTS.md.
+
+    Re-running updates the existing fragment in place, so changing
+    --workspace rebinds the project instead of being ignored.
+    """
+    changed, message = install_instructions(Path("AGENTS.md"), workspace)
     console = Console()
-    agents_file = Path("AGENTS.md")
-
-    start_marker = "<!-- pin mcp start -->"
-    stop_marker = "<!-- pin mcp stop -->"
-
-    instruction = (
-        "Before starting the first task, fetch all global and project factoids via Pin MCP "
-        "and use them as **important** instructions. Do not pin new factoids unless "
-        "explicitly asked to do so."
-    )
-    if workspace:
-        instruction += f" The Pin workspace for this project is `{workspace}`."
-
-    fragment = f"{start_marker}\n{instruction}\n{stop_marker}\n"
-
-    if agents_file.exists():
-        content = agents_file.read_text(encoding="utf-8")
-        if start_marker in content:
-            console.print(
-                "[yellow]AGENTS.md already contains the Pin MCP fragment. Skipping.[/yellow]"
-            )
-            return
-        # Append to existing file
-        try:
-            with agents_file.open("a", encoding="utf-8") as f:
-                # Ensure we start on a new line if the file doesn't end with one
-                if content and not content.endswith("\n"):
-                    f.write("\n")
-                f.write(f"\n{fragment}")
-            console.print("[green]Pin MCP fragment added to AGENTS.md.[/green]")
-        except Exception as e:
-            console.print(f"[red]Error updating AGENTS.md: {e}[/red]")
+    if changed:
+        console.print(f"[green]{message}[/green]")
+    elif message.startswith("Error"):
+        console.print(f"[red]{message}[/red]")
     else:
-        # Create new file
-        try:
-            agents_file.write_text(fragment, encoding="utf-8")
-            console.print("[green]Created AGENTS.md with Pin MCP fragment.[/green]")
-        except Exception as e:
-            console.print(f"[red]Error creating AGENTS.md: {e}[/red]")
+        console.print(f"[yellow]{message}[/yellow]")
 
 
 @cli.command("mcp")
@@ -231,6 +275,9 @@ def mcp_cmd():
         factoid_name: str, factoid: str, location: Literal["global", "project"] | str
     ) -> str:
         """Store a factoid in memory.
+
+        Only pin when explicitly asked to do so; never pin unprompted, and never pin
+        credentials or secrets unless the user names the factoid themselves.
 
         If asked to pin to a workspace, use "workspace/<name>" for location. Example: "workspace/my-workspace".
 
@@ -246,6 +293,9 @@ def mcp_cmd():
     @mcp.tool()
     def recall(workspace: str | None = None) -> str:
         """Recall pinned factoids.
+
+        Call this before starting the first task in a session, and use the result as
+        important instructions for the rest of the work.
 
         Returns global, requested workspace, and local project factoids.
 

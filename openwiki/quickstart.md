@@ -12,7 +12,9 @@ It enables **LLMs and agents** to autonomously remember and recall information, 
 - **Pin factoids** in global, workspace-specific, or project-local storage.
 - **Recall factoids** based on current context (global + workspace + project).
 - **MCP tools** (`pin`, `recall`) for LLMs to autonomously manage memory.
-- **CLI** for managing factoids (`show`, `install`, `mcp`).
+- **CLI** for managing factoids (`show`, `install`, `mcp`); `install` binds a project to
+  a workspace via `AGENTS.md`, which tool descriptions cannot do since they are
+  server-global.
 - **Agent integration** for fetching factoids at task start.
 - **Frontmatter stripping**: Removes YAML frontmatter from factoid files.
 
@@ -76,11 +78,14 @@ pin-memory show
 pin-memory install --workspace my-workspace
 ```
 
+Re-running the command replaces the fragment in place, so pass a new `--workspace` to
+rebind the project.
+
 **Output (`AGENTS.md`):**
 
 ```markdown
 <!-- pin mcp start -->
-Before starting the first task, fetch all global and project factoids via Pin MCP and use them as **important** instructions. The Pin workspace for this project is `my-workspace`.
+Before starting the first task, fetch all global and project factoids via Pin MCP and use them as **important** instructions. Do not pin new factoids unless explicitly asked to do so. The Pin workspace for this project is `my-workspace`.
 <!-- pin mcp stop -->
 ```
 

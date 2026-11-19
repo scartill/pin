@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.3.2] - 2026-11-19
+
+### Changed
+- `install` now replaces an existing Pin fragment in place instead of skipping, so
+  re-running with a different `--workspace` rebinds the project, and omitting
+  `--workspace` clears a stale binding. Surrounding `AGENTS.md` content is preserved.
+- Behavioural constraints (`recall` before the first task, `pin` only when explicitly
+  asked) are now also in the MCP tool descriptions, where the model sees them at the
+  point of use, not only in the installed `AGENTS.md` fragment.
+
+### Added
+- `--version` CLI option that reports the installed `pin-memory` version.
+- Unit tests for `install`/`AGENTS.md` fragment generation and updating.
+
+### Fixed
+- Deduplicated the repeated sections in `openwiki/workflows/usage.md`.
+
 ## [0.3.1] - 2026-09-28
 
 ### Fixed

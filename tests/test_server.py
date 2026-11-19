@@ -2,7 +2,18 @@ import unittest
 from pathlib import Path
 import shutil
 import tempfile
-from pin_memory.server import MemoryManager
+
+from click.testing import CliRunner
+from pin_memory.server import (
+    __version__,
+    cli,
+    PIN_START_MARKER,
+    PIN_STOP_MARKER,
+    MemoryManager,
+    build_fragment,
+    install_instructions,
+    upsert_fragment,
+)
 
 
 class TestMemoryManager(unittest.TestCase):
@@ -58,7 +69,6 @@ class TestMemoryManager(unittest.TestCase):
         self.assertIn("global fact", output)
         self.assertIn("project fact", output)
         self.assertEqual(output, "global fact\n\nproject fact")
-
 
     def test_strip_frontmatter_removes_yaml_block(self):
         """Verify _strip_frontmatter removes YAML frontmatter from content."""
@@ -118,6 +128,97 @@ class TestMemoryManager(unittest.TestCase):
 
         output = self.manager.recall()
         self.assertEqual(output, "Remember this.")
+
+
+class TestInstallInstructions(unittest.TestCase):
+    def setUp(self):
+        self.test_dir = Path(tempfile.mkdtemp())
+        self.agents_file = self.test_dir / "AGENTS.md"
+
+    def tearDown(self):
+        shutil.rmtree(self.test_dir)
+
+    def test_creates_file_with_fragment(self):
+        changed, message = install_instructions(self.agents_file)
+        self.assertTrue(changed)
+        self.assertIn("Created", message)
+        content = self.agents_file.read_text(encoding="utf-8")
+        self.assertTrue(content.startswith(PIN_START_MARKER))
+        self.assertTrue(content.rstrip().endswith(PIN_STOP_MARKER))
+
+    def test_workspace_binding_written(self):
+        install_instructions(self.agents_file, workspace="my-workspace")
+        content = self.agents_file.read_text(encoding="utf-8")
+        self.assertIn("The Pin workspace for this project is `my-workspace`.", content)
+
+    def test_appends_to_existing_content(self):
+        self.agents_file.write_text("# Project\n\nRules.", encoding="utf-8")
+        changed, message = install_instructions(self.agents_file)
+        self.assertTrue(changed)
+        self.assertIn("Added", message)
+        content = self.agents_file.read_text(encoding="utf-8")
+        self.assertTrue(content.startswith("# Project\n\nRules.\n"))
+        self.assertIn(PIN_START_MARKER, content)
+
+    def test_rerun_is_idempotent(self):
+        install_instructions(self.agents_file, workspace="first")
+        changed, message = install_instructions(self.agents_file, workspace="first")
+        self.assertFalse(changed)
+        self.assertIn("already contains", message)
+
+    def test_rerun_with_new_workspace_rebinds(self):
+        install_instructions(self.agents_file, workspace="first")
+        changed, message = install_instructions(self.agents_file, workspace="second")
+        self.assertTrue(changed)
+        self.assertIn("Updated", message)
+        content = self.agents_file.read_text(encoding="utf-8")
+        self.assertEqual(content.count(PIN_START_MARKER), 1)
+        self.assertIn("`second`", content)
+        self.assertNotIn("`first`", content)
+
+    def test_rerun_without_workspace_clears_binding(self):
+        install_instructions(self.agents_file, workspace="first")
+        install_instructions(self.agents_file)
+        content = self.agents_file.read_text(encoding="utf-8")
+        self.assertNotIn("The Pin workspace for this project", content)
+
+    def test_fragment_between_surrounding_text_preserved(self):
+        before = "# Project\n\nIntro.\n\n"
+        after = "\n## Later notes\n\nKeep me.\n"
+        install_instructions(self.agents_file, workspace="first")
+        original = self.agents_file.read_text(encoding="utf-8")
+        self.agents_file.write_text(before + original + after, encoding="utf-8")
+        install_instructions(self.agents_file, workspace="second")
+        content = self.agents_file.read_text(encoding="utf-8")
+        self.assertTrue(content.startswith(before))
+        self.assertTrue(content.endswith(after.lstrip("\n")) or after in content)
+        self.assertIn("`second`", content)
+        self.assertEqual(content.count(PIN_START_MARKER), 1)
+
+    def test_build_fragment_markers(self):
+        fragment = build_fragment()
+        self.assertEqual(
+            fragment, f"{PIN_START_MARKER}\n{_instructions()}\n{PIN_STOP_MARKER}\n"
+        )
+
+    def test_upsert_preserves_missing_trailing_newline(self):
+        content = "# Project\n\nRules."
+        updated = upsert_fragment(content, build_fragment())
+        self.assertTrue(updated.startswith("# Project\n\nRules.\n\n"))
+
+
+class TestCLI(unittest.TestCase):
+    def test_version_option(self):
+        runner = CliRunner()
+        result = runner.invoke(cli, ["--version"])
+        self.assertEqual(result.exit_code, 0)
+        self.assertIn("pin-memory, version", result.output)
+
+
+def _instructions() -> str:
+    from pin_memory.server import PIN_INSTRUCTIONS
+
+    return PIN_INSTRUCTIONS
 
 
 if __name__ == "__main__":

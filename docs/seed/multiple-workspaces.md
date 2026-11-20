@@ -1,7 +1,7 @@
 ---
 draft: false
-consumed: false
-consumed-at:
+consumed: true
+consumed-at: 2026-11-20T09:35:49+02:00
 generated-by: "Seed"
 source: inline
 generated-at: 2026-11-20T09:11:59+02:00

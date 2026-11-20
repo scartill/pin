@@ -43,6 +43,15 @@ Use the `recall` MCP tool to retrieve factoids from the global, workspace, and p
 }
 ```
 
+To recall from multiple workspaces at once, pass a comma-separated list:
+
+```json
+{
+  "tool": "recall",
+  "workspace": "work,personal"
+}
+```
+
 **Response:**
 
 ```json

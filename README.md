@@ -36,6 +36,9 @@ pin-memory show
 # Install agent instructions to AGENTS.md (re-run to rebind the workspace)
 pin-memory install --workspace my-workspace
 
+# Bind a project to several workspaces at once
+pin-memory install --workspace work --workspace personal
+
 # Launch the MCP server
 pin-memory mcp
 ```
@@ -45,6 +48,9 @@ pin-memory mcp
 - **Global**: Stored in `~/.scartill/pin`.
 - **Workspace**: Stored in `~/.scartill/pin/workspaces/<workspace_name>`.
 - **Project**: Stored in `.pin` in the current working directory.
+
+A project can be bound to multiple workspaces at once, and `recall` can fetch
+factoids from several workspaces together.
 
 ## MCP Configuration
 
@@ -82,10 +88,11 @@ sees that constraint at the point where it decides to write.
 
 ### `recall`
 
-Recalls all pinned factoids from global, requested workspace, and local project scopes.
+Recalls all pinned factoids from global, requested workspace(s), and local project scopes.
 The tool description tells agents to call it before the first task.
 
-- `workspace`: Optional name of the workspace.
+- `workspace`: Optional name of one or more workspaces. Multiple names can be
+  separated by commas, e.g. `"work,personal"`.
 
 ## Development
 

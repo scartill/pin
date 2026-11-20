@@ -16,6 +16,8 @@ Stores a factoid in memory.
 - `factoid_name`: Name of the factoid (e.g., `api_key`).
 - `factoid`: Content of the factoid (e.g., `sk-12345`).
 - `location`: Where to store the factoid (`global`, `workspace/<name>`, or `project`).
+  To pin to multiple workspaces at once use `workspace/<name1>,<name2>`, e.g.
+  `workspace/team-a,team-b`.
 
 **Example Request:**
 ```json
@@ -36,16 +38,25 @@ Stores a factoid in memory.
 
 ### `recall(workspace: str | None = None) -> str`
 
-Recalls factoids from global, optional workspace, and project scopes.
+Recalls factoids from global, optional workspace(s), and project scopes.
 
 **Parameters:**
-- `workspace`: Optional name of the workspace to include.
+- `workspace`: Optional name of the workspace to include, or a comma-separated list
+  of workspace names.
 
 **Example Request:**
 ```json
 {
   "tool": "recall",
   "workspace": "my-workspace"
+}
+```
+
+Multiple workspaces:
+```json
+{
+  "tool": "recall",
+  "workspace": "work,personal"
 }
 ```
 
@@ -68,16 +79,25 @@ The MCP server is launched via the `pin-memory mcp` CLI command. It:
 
 ### `recall(workspace)`
 
-Recalls factoids from global, workspace (if provided), and project scopes.
+Recalls factoids from global, workspace(s) (if provided), and project scopes.
 
 **Parameters:**
-- `workspace`: Optional name of the workspace (string).
+- `workspace`: Optional name of the workspace, or a comma-separated list of workspace
+  names (string).
 
 **Example:**
 ```json
 {
   "tool": "recall",
   "workspace": "my-workspace"
+}
+```
+
+Multiple workspaces:
+```json
+{
+  "tool": "recall",
+  "workspace": "work,personal"
 }
 ```
 

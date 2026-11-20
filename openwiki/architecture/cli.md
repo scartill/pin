@@ -43,17 +43,26 @@ Installs agent instructions to `AGENTS.md`. The fragment is delimited by
 `<!-- pin mcp start -->` and `<!-- pin mcp stop -->`.
 
 **Options:**
-- `--workspace, -w`: Optional workspace name to include in the instructions.
+- `--workspace, -w`: Optional workspace name to include in the instructions. Can be
+  repeated to bind a project to multiple workspaces.
 
-**Example:**
+**Examples:**
 ```bash
 pin-memory install --workspace my-workspace
+pin-memory install --workspace work --workspace personal
 ```
 
-**Output (`AGENTS.md`):**
+**Output (`AGENTS.md`, single workspace):**
 ```markdown
 <!-- pin mcp start -->
 Before starting the first task, fetch all global and project factoids via Pin MCP and use them as **important** instructions. Do not pin new factoids unless explicitly asked to do so. The Pin workspace for this project is `my-workspace`.
+<!-- pin mcp stop -->
+```
+
+**Output (`AGENTS.md`, multiple workspaces):**
+```markdown
+<!-- pin mcp start -->
+Before starting the first task, fetch all global and project factoids via Pin MCP and use them as **important** instructions. Do not pin new factoids unless explicitly asked to do so. The Pin workspaces for this project are `work`, `personal`.
 <!-- pin mcp stop -->
 ```
 

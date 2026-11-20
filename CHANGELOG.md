@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-20
+
+### Added
+- Multiple workspace support: bind a project to several workspaces at once with
+  `pin-memory install -w <workspace1> -w <workspace2>`.
+- `recall` now accepts comma-separated workspace names (e.g. `"team-a,team-b"`).
+- `pin` can write the same factoid to multiple workspaces via
+  `"workspace/<name1>,<name2>"`.
+
+### Changed
+- `--workspace / -w` on `install` now accepts repeated flags; values are validated,
+  stripped, deduplicated, and ordered by first appearance.
+- Workspace names are now validated consistently across `pin`, `recall`, and
+  `install` (alphanumeric, dashes, and underscores only).
+
 ## [0.3.2] - 2026-11-19
 
 ### Changed

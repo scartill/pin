@@ -1,5 +1,5 @@
 ---
-draft: true
+draft: false
 consumed: false
 consumed-at:
 generated-by: "Seed"
